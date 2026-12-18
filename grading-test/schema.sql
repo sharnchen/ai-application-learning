@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS submissions(id TEXT PRIMARY KEY, day TEXT NOT NULL, created TEXT NOT NULL, label TEXT NOT NULL, work TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', result TEXT, error TEXT); CREATE INDEX IF NOT EXISTS idx_day ON submissions(day); CREATE INDEX IF NOT EXISTS idx_status ON submissions(status);
