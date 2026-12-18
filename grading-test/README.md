@@ -47,3 +47,9 @@ Idempotent migration:
 ```sql
 CREATE TABLE IF NOT EXISTS learning_accounts(student_id TEXT PRIMARY KEY,email TEXT NOT NULL,first_seen TEXT NOT NULL,last_seen TEXT NOT NULL); CREATE TABLE IF NOT EXISTS learning_sessions(session_hash TEXT PRIMARY KEY,student_id TEXT NOT NULL,day TEXT NOT NULL,first_seen TEXT NOT NULL,last_seen TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_learning_sessions_day ON learning_sessions(day,student_id); CREATE INDEX IF NOT EXISTS idx_learning_sessions_student ON learning_sessions(student_id,first_seen); CREATE TABLE IF NOT EXISTS learning_daily(student_id TEXT NOT NULL,day TEXT NOT NULL,visits INTEGER NOT NULL DEFAULT 0,active_seconds INTEGER NOT NULL DEFAULT 0,last_ping_ms INTEGER NOT NULL DEFAULT 0,last_seen TEXT NOT NULL,PRIMARY KEY(student_id,day)); CREATE INDEX IF NOT EXISTS idx_learning_daily_day ON learning_daily(day); CREATE TABLE IF NOT EXISTS learning_progress(student_id TEXT NOT NULL,lesson_id INTEGER NOT NULL,visits INTEGER NOT NULL DEFAULT 0,done INTEGER NOT NULL DEFAULT 0,last_seen TEXT NOT NULL,completed_at TEXT,PRIMARY KEY(student_id,lesson_id)); CREATE INDEX IF NOT EXISTS idx_learning_progress_lesson ON learning_progress(lesson_id,done);
 ```
+
+
+## Gemini 評分（2026-12-19）
+- Worker Secret：`GEMINI_API_KEY`（不要把金鑰寫入 GitHub 或前端）。選用 `gemini-3.5-flash-lite`，只有使用者明確同意本次資料傳送，才會呼叫 Gemini。未同意或失敗則使用原有 Workers AI；影音分數需人工複核。Google API 免費方案可能使用提交內容改善產品，限制年滿 18 歲者使用，請勿輸入個資或敏感資料。
+- 已有 D1 的一次性遷移：`ALTER TABLE submissions ADD COLUMN gemini_consent INTEGER NOT NULL DEFAULT 0;` 與 `ALTER TABLE model_usage ADD COLUMN provider_day TEXT;`（若欄位已存在，不再執行）。
+- 使用者每日上傳上限 5 次、原有 D1 媒體限制不變。Gemini 每次評分只呼叫一次，不自動重試；Google 用量按太平洋時間重置。網站可記錄呼叫／成功／錯誤及回報 tokens，但實際專案剩餘量須至 AI Studio 查詢。後臺管理者可執行虛構文字測試。
