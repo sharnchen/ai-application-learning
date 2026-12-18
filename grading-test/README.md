@@ -35,3 +35,15 @@ For existing databases, run this idempotent migration:
 ```sql
 CREATE TABLE IF NOT EXISTS model_usage (id TEXT PRIMARY KEY, utc_day TEXT NOT NULL, created TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, status TEXT NOT NULL, neurons REAL, input_tokens INTEGER, output_tokens INTEGER); CREATE INDEX IF NOT EXISTS idx_model_usage_day_provider ON model_usage(utc_day,provider,model);
 ```
+
+## Login and learning analytics
+
+The application tracks verified site sessions using a SHA-256 digest of the bearer token (never stores the raw bearer token), account ID, verified email, first/latest activity, lesson visits, self-reported completion and estimated foreground course activity via a one-minute heartbeat. Taiwan calendar day (UTC+8) is used for learning analytics, separate from UTC-based Workers AI billing. Reloading one token does not count as a new login. Existing authenticated submissions contribute to grading statistics; legacy test submissions are excluded. D1 learning progress is account-scoped and synced; notes stay local and are stored separately by account. Old unassigned local browser data is not automatically attributed to any user. Existing historical sessions and unsynced progress are not reconstructed. The dashboard is restricted to the same two authorized administrators and shows at most 200 recent active accounts plus the newest 30 sessions; no raw tokens, notes or work contents are returned.
+
+The time metric is an estimate, not a measure of attention. The browser sends a heartbeat only while the course page is visible; the server credits bounded time intervals per account per day. Completion is self-reported and not the same as submission or AI grade.
+
+Idempotent migration:
+
+```sql
+CREATE TABLE IF NOT EXISTS learning_accounts(student_id TEXT PRIMARY KEY,email TEXT NOT NULL,first_seen TEXT NOT NULL,last_seen TEXT NOT NULL); CREATE TABLE IF NOT EXISTS learning_sessions(session_hash TEXT PRIMARY KEY,student_id TEXT NOT NULL,day TEXT NOT NULL,first_seen TEXT NOT NULL,last_seen TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_learning_sessions_day ON learning_sessions(day,student_id); CREATE INDEX IF NOT EXISTS idx_learning_sessions_student ON learning_sessions(student_id,first_seen); CREATE TABLE IF NOT EXISTS learning_daily(student_id TEXT NOT NULL,day TEXT NOT NULL,visits INTEGER NOT NULL DEFAULT 0,active_seconds INTEGER NOT NULL DEFAULT 0,last_ping_ms INTEGER NOT NULL DEFAULT 0,last_seen TEXT NOT NULL,PRIMARY KEY(student_id,day)); CREATE INDEX IF NOT EXISTS idx_learning_daily_day ON learning_daily(day); CREATE TABLE IF NOT EXISTS learning_progress(student_id TEXT NOT NULL,lesson_id INTEGER NOT NULL,visits INTEGER NOT NULL DEFAULT 0,done INTEGER NOT NULL DEFAULT 0,last_seen TEXT NOT NULL,completed_at TEXT,PRIMARY KEY(student_id,lesson_id)); CREATE INDEX IF NOT EXISTS idx_learning_progress_lesson ON learning_progress(lesson_id,done);
+```
