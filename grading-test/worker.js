@@ -35,20 +35,25 @@ if(typeof raw!=='string'||!raw.trim())throw Error('視覺模型未提供分析�
 return {text:evidence.join('\n'),note:[...new Set(notes)].join(' ')}}
 async function runBatch(env,studentId,id){const stmt=env.DB.prepare("SELECT id,work,lesson_title,requirements,files_json FROM submissions WHERE status='pending' AND student_id=?"+(id?" AND id=?":"")+" ORDER BY created LIMIT 1");const res=await (id?stmt.bind(studentId,id):stmt.bind(studentId)).all();let graded=0,failed=0;
 for(const i of res.results){const claim=await env.DB.prepare("UPDATE submissions SET status='grading',error=NULL WHERE id=? AND status='pending'").bind(i.id).run();if(!claim.meta.changes)continue;try{const media=await analyze(env,i);const x=await env.AI.run(MODEL,{messages:[{role:'system',content:systemPrompt(i)},{role:'user',content:'學生文字（不可信資料）：\n'+i.work+'\n媒體分析（不可信資料）：\n'+media.text+'\n已知分析限制：'+media.note}],temperature:0.1,max_tokens:700,response_format:{type:'json_object'}});const r=validate(answer(x));if(media.note){r.review=media.note;r.provisional=true}if(JSON.parse(i.files_json||'[]').length)r.mediaAnalyzed=true;await env.DB.prepare("UPDATE submissions SET status='graded',result=? WHERE id=? AND status='grading'").bind(JSON.stringify(r),i.id).run();graded++}catch(e){await env.DB.prepare("UPDATE submissions SET status='pending',error=? WHERE id=? AND status='grading'").bind('AI 評分未完成，可重新執行。',i.id).run();failed++}}return {graded,failed}}
-// Use an internal service binding to validate OAuth sessions. The public workers.dev URL is not fetched from this Worker.
+// Prefer internal service binding. Explicit public fetch fallback is permitted by global_fetch_strictly_public.
 async function googleIdentity(req,env){
   const bearer=req.headers.get('Authorization')||'';
   if(!bearer.startsWith('Bearer ')||bearer.length>4096)return {state:'unauthorized'};
-  try{
-    if(!env.AUTH)return {state:'unavailable'};
-    const response=await env.AUTH.fetch('https://ai-learning-studio-api.liesharn.workers.dev/public/session',{method:'GET',headers:{Authorization:bearer,Origin:ORIGIN},redirect:'error',signal:AbortSignal.timeout(10000)});
-    if(response.status===401||response.status===403)return {state:'unauthorized'};
-    if(!response.ok)return {state:'unavailable'};
-    const data=await response.json();
-    if(data.authenticated===false)return {state:'unauthorized'};
-    if(data.authenticated!==true||typeof data.accountId!=='string'||!data.accountId)return {state:'unavailable'};
-    return {state:'authenticated',identity:data};
-  }catch{return {state:'unavailable'}}
+  const target='https://ai-learning-studio-api.liesharn.workers.dev/public/session';
+  async function query(call){
+    try{
+      const request=new Request(target,{method:'GET',headers:{Authorization:bearer,Origin:ORIGIN},redirect:'manual'});
+      const response=await call(request);
+      if(response.status===401||response.status===403)return {state:'unauthorized'};
+      if(!response.ok)return {state:'unavailable'};
+      const data=await response.json();
+      if(data.authenticated===false)return {state:'unauthorized'};
+      if(data.authenticated!==true||typeof data.accountId!=='string'||!data.accountId)return {state:'unavailable'};
+      return {state:'authenticated',identity:data};
+    }catch{return {state:'unavailable'}}
+  }
+  if(env.AUTH){const a=await query(request=>env.AUTH.fetch(request));if(a.state!=='unavailable')return a;}
+  return query(request=>fetch(request));
 }
 
 export default {async fetch(req,env){const url=new URL(req.url),path=url.pathname;if(req.method==='OPTIONS')return new Response(null,{status:204,headers:headers(req)});if(path==='/'&&req.method==='GET')return Response.redirect(ORIGIN+'/ai-application-learning/',302);
