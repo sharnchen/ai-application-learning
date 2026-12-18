@@ -1,7 +1,25 @@
-# AI grading pilot V0.1
+# AI application grading service
 
-Isolated text-only pilot for unit 01. Worker bindings: `DB` (separate D1), `AI` (Workers AI), `TEST_PASSCODE` (secret). Deploy with `worker.js` as module; execute `schema.sql` on a separate test database. Do not commit the passcode. No student data or production deployment.
+Cloudflare Worker used by the formal AI application learning website.
 
-Manual batch mode: submit up to 5 works/day (Taipei time), then run batch. Scoring 45/25/30, output validation and total computation server-side, successful work is skipped in subsequent batches. Text only, shared test account; no Google OAuth, R2, daily scheduler or Codex CLI integration yet.
+## Functions
 
-2026-12-18 test: complete sample 85/100 (40/20/25), incomplete sample 15/100 (10/5/0). Both saved; repeat batch 0 graded, 0 failed. Initial old model deprecated; replacement is Llama 3.3 70B. Note that model suggested more words for a valid under-100-character output; refine rubric and add objective checks before production.
+- Accepts text and source-code assignments from all 51 lessons
+- Stores assignment text and metadata in D1
+- Limits each browser identity to five submissions per Taiwan calendar day
+- Runs Workers AI grading with the 45 / 25 / 30 rubric
+- Returns per-lesson submission history and skips graded submissions
+- Allows CORS only from `https://sharnchen.github.io`
+- Requires the `TEST_PASSCODE` Worker secret
+
+## Bindings
+
+- `DB`: D1 database
+- `AI`: Workers AI
+- `TEST_PASSCODE`: secret text
+
+Run `schema.sql` for a new database. Existing pilot databases also require the four added columns and `idx_student_day` index.
+
+## Current limitations
+
+Authentication is a teacher-issued passcode plus a persistent random browser identifier, not verified Google OAuth. Binary image, audio and video files are not uploaded; learners provide a textual description and verification record. The formal site loads TXT, MD, JSON, CSV, Python, JavaScript, HTML and CSS files up to 24 KB and submits their text content.
