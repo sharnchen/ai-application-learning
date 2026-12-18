@@ -13,6 +13,7 @@ Formal site: https://sharnchen.github.io/ai-application-learning/
 
 - `DB`: existing D1 database
 - `AI`: Workers AI
+- `AUTH`: required Worker service binding to `ai-learning-studio-api` (production). Validate every request with `env.AUTH.fetch()` against `/public/session`; never use the public workers.dev URL via global fetch from the grading Worker. Temporary verification outages return HTTP 503 (`AUTH_UNAVAILABLE`), not HTTP 401. The browser confirms session expiration with the OAuth service before logging out.
 - `FILES`: OPTIONAL private R2 bucket. R2 requires account activation; D1 fallback works without R2.
 
 ## Migration
