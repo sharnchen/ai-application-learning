@@ -25,3 +25,13 @@ ALTER TABLE submissions ADD COLUMN files_json TEXT NOT NULL DEFAULT '[]'; ALTER 
 ```
 
 If migrating to R2 later, old D1 files remain readable. New submissions use R2. No automatic retention deletion, so monitor storage and remove data only according to teaching policy. Existing older records with no files remain readable. A client retry is safe after a failed storage write, but an interrupted upload may require administrative cleanup.
+
+## Model usage monitoring
+
+Admin-only `GET /api/admin/usage` requires a verified OAuth session with canManageDatabase and one of the two authorized administrator email addresses. All site AI calls create a usage record before invocation and record returned token counts and Neurons if supplied. Unknown/unreported usage remains null; failures are recorded. Data starts at this deployment; historical calls are not reconstructed. Daily usage uses UTC, with 00:00 UTC = 08:00 Asia/Taipei. Cloudflare's 10,000 free Neurons/day are account-wide; the site shows actual recorded consumption and an upper bound on remaining allocation, not an authoritative account balance. The account balance is not available through the current Worker binding. Gemini is not yet configured. This dashboard does not activate paid plans or enforce a new quota.
+
+For existing databases, run this idempotent migration:
+
+```sql
+CREATE TABLE IF NOT EXISTS model_usage (id TEXT PRIMARY KEY, utc_day TEXT NOT NULL, created TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, status TEXT NOT NULL, neurons REAL, input_tokens INTEGER, output_tokens INTEGER); CREATE INDEX IF NOT EXISTS idx_model_usage_day_provider ON model_usage(utc_day,provider,model);
+```
