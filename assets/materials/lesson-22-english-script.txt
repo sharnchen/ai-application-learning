@@ -1,0 +1,3 @@
+Synthetic input: Today is a sunny day. I am practicing clear pronunciation.
+Synthetic output: Welcome to our hands-on artificial intelligence course.
+Both use the same stock synthetic voice, not a cloned person.
