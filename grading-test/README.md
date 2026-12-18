@@ -1,34 +1,26 @@
-# AI application grading service
+# AI application grading service — multimedia pilot
 
-Cloudflare Worker used by the formal AI application learning website.
+Formal site: https://sharnchen.github.io/ai-application-learning/
 
-## Functions
-
-- Uses the existing AI Learning Studio Google OAuth service
-- Accepts assignments from all 51 lessons
-- Stores assignment text and metadata in D1
-- Limits each verified Google account to five submissions per Taiwan calendar day
-- Runs Workers AI grading with the 45 / 25 / 30 rubric
-- Returns per-account, per-lesson history and skips graded submissions
-- Allows CORS only from `https://sharnchen.github.io`
-
-## Authentication
-
-The browser obtains a short-lived bearer token from:
-
-- `/public/challenge`
-- Google Identity Services
-- `/public/login`
-
-The grading Worker validates every bearer token with the existing `/public/session` endpoint and uses its server-verified `accountId` as the D1 identity. Google credentials and session-signing secrets are not copied into this repository or grading Worker.
+- Existing Google OAuth session verification for every API; server-side account identity and Taiwan-day quota of five submissions.
+- D1 metadata and private binary chunk fallback. Optional R2 binding `FILES` enables larger private storage; no public URL or public bucket needed. D1 fallback: 2 MiB/image; 3 MiB/audio; 4 MiB/video; 5 MiB/request including sample frames; 40 MiB original+sample storage ceiling. R2: 5/10/20 MiB respectively, 24 MiB/request, 8 GiB ceiling. Quotas are application ceilings, not billing guarantees.
+- Up to three JPG/JPEG/PNG/WebP images or one MP3/WAV or MP4/WebM file. Video uses three browser-sampled JPEG frames; student-supplied frames are not independent verification of the original video. Original files can be downloaded by their authenticated owner only.
+- AI: Llama 4 Scout vision evidence; Whisper large v3 turbo speech transcript; Llama 3.3 grading (45/25/30). Video/audio results are provisional; manual review required for motion, audio quality, music, etc. No model analyzes video audio or continuous motion.
+- The server owns the lesson requirements catalog, synchronized from the 51-lesson website. Per-submission grading and retries of pending records only. No automatic daily cron currently configured.
+- API CORS allows the GitHub Pages origin. OAuth service: /public/challenge, /public/login, /public/session, /public/logout. No credentials or signing secrets copied.
 
 ## Bindings
 
-- `DB`: D1 database
+- `DB`: existing D1 database
 - `AI`: Workers AI
+- `FILES`: OPTIONAL private R2 bucket. R2 requires account activation; D1 fallback works without R2.
 
-Run `schema.sql` for a new database. Existing pilot databases also require the four added columns and `idx_student_day` index.
+## Migration
 
-## Current limitation
+New database: schema.sql. Existing OAuth pilot database: run the following once (non-destructive):
 
-Binary image, audio and video files are not uploaded. Learners provide a textual description and verification record. The formal site loads TXT, MD, JSON, CSV, Python, JavaScript, HTML and CSS files up to 24 KB and submits their text content.
+```sql
+ALTER TABLE submissions ADD COLUMN files_json TEXT NOT NULL DEFAULT '[]'; ALTER TABLE submissions ADD COLUMN media_bytes INTEGER NOT NULL DEFAULT 0; CREATE TABLE IF NOT EXISTS media_chunks (submission_id TEXT NOT NULL, file_no INTEGER NOT NULL, part INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(submission_id,file_no,part));
+```
+
+If migrating to R2 later, old D1 files remain readable. New submissions use R2. No automatic retention deletion, so monitor storage and remove data only according to teaching policy. Existing older records with no files remain readable. A client retry is safe after a failed storage write, but an interrupted upload may require administrative cleanup.
