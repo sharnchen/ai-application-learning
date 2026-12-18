@@ -7,16 +7,16 @@ const visualLessons={"11":["文生圖不必上傳圖；測試樣本是構圖草�
 const videoExamples={
  29:['5 秒','固定鏡位、太陽位置逐漸上升、海浪微動與環境音。','比較首尾幀，確認兩塊岩石及地平線固定；此為既有照片的影像合成動態示範，非文生影片模型直接輸出。'],
  30:['5 秒','雲朵向右緩慢移動，前景樹木、草地和山脈維持原樣。','觀察天空雲朵與背景的相對位置，檢查是否出現背景形變；此影片以雲層分離及位移合成。'],
- 31:['30 秒','虛構校園主播、英文合成旁白、中文字幕，以及依聲音振幅驅動的口型變化。','觀察語音出現時的口型與停頓；兩個口型影像混合僅示範基本同步概念，非逐音素精準對嘴，也非真人主播。'],
- 32:['15 秒','校園導覽圖像、三段英文合成配音、中英文時間對齊字幕。','核對每句的起訖與字幕；素材為既有校園示意圖的動態剪輯，不是原始真人錄影，未另製中文語音版本。'],
+ 31:['30 秒｜30 fps','虛構主播、英文合成語音、中英字幕，使用語音音素時間控制口型，搭配平滑眨眼、微幅頭部動作及自然句間停頓。','觀察母音張口、雙唇音閉口、語音與字幕時間；本示範以原有肖像做二維口型變形，不是完整的生成式影片或真人錄影。'],
+ 32:['15 秒｜30 fps','校園導覽人物的英文音素驅動口型、眨眼與細微頭部動作，配合三段連續英文語音及中英字幕。','核對每句配音、口型及字幕的同步，確認鏡頭不突然跳動。此為既有肖像的二維動畫，未另製中文語音版本。'],
  33:['15 秒','每 5 秒切換一次商品畫面：產品、戶外、書桌；三段英文旁白與中文字幕。','核對青綠色瓶身與白色瓶蓋一致，不使用未驗證產品功效或品牌宣稱。'],
  34:['60 秒','由既有三個場景構成六個遠近景鏡頭，每鏡約 10 秒，以剪輯、構圖變化與英文敘事呈現歸還失物。','比較六鏡頭的敘事順序、人物和筆記本一致性；這是動態分鏡參考，不是連續真人動作電影。'],
  35:['24 秒','四頁水彩繪本，每頁 6 秒，含動態雨滴、輕微鏡頭推進、英文朗讀與中文字幕。','核對狐狸、兔子、黃色圍巾與藍雨傘一致，以及四頁情節和旁白對應；此為動態繪本示範。']
 };
 function videoPractice(i){
  const v=videoExamples[i+1];if(!v)return '';
- const id=String(i+1).padStart(2,'0'),path='assets/video-practice/lesson-'+id+'-demo.mp4';
- return `<div class="video-example"><h3>示範影片（${esc(v[0])}）</h3><video controls playsinline preload="metadata" aria-label="${esc(lessons[i][0])}示範影片" poster="assets/visual-practice/lesson-${id}-ideal.jpg"><source src="${path}" type="video/mp4">${i>=30?`<track kind="captions" src="assets/video-practice/lesson-${id}-en.vtt" srclang="en" label="English transcript">`: ""}您的瀏覽器無法播放 MP4，請下載影片觀看。</video><p>${esc(v[1])}</p><div class="actions"><a href="${path}" download>下載示範影片（MP4）</a><a href="${path}" target="_blank" rel="noopener">開啟影片</a></div><p class="check"><b>觀看重點：</b>${esc(v[2])}</p><p><small>影片為教材素材的影像合成與剪輯範例，並非 Google Flow、Veo 或其他影片生成模型的實測輸出。學生仍須依下面步驟自己生成、修正及驗證作品。</small></p></div>`;
+ const id=String(i+1).padStart(2,'0'),path='assets/video-practice/lesson-'+id+'-demo.mp4'+((i===30||i===31)?'?v=2':'');
+ return `<div class="video-example"><h3>示範影片（${esc(v[0])}）</h3><video controls playsinline preload="metadata" aria-label="${esc(lessons[i][0])}示範影片" poster="assets/visual-practice/lesson-${id}-ideal.jpg"><source src="${path}" type="video/mp4">${i>=30?`<track kind="captions" src="assets/video-practice/lesson-${id}-en.vtt${(i===30||i===31)?'?v=2':''}" srclang="en" label="English transcript">`: ""}您的瀏覽器無法播放 MP4，請下載影片觀看。</video><p>${esc(v[1])}</p><div class="actions"><a href="${path}" download>下載示範影片（MP4）</a><a href="${path}" target="_blank" rel="noopener">開啟影片</a></div><p class="check"><b>觀看重點：</b>${esc(v[2])}</p><p><small>影片為教材素材的影像合成與剪輯範例，並非 Google Flow、Veo 或其他影片生成模型的實測輸出。學生仍須依下面步驟自己生成、修正及驗證作品。</small></p></div>`;
 }
 function visualPractice(i){
  const item=visualLessons[i+1];if(!item)return "";

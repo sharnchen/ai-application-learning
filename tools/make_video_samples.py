@@ -136,34 +136,10 @@ def cloudmove(t):
     arr=b*(1-sky_mask[...,None])+warped*sky_mask[...,None]
     return Image.fromarray(np.uint8(np.clip(arr,0,255)))
 write_video(30,5,cloudmove)
-# 31: audio envelope driven two-pose mouth composite, marked as approximation.
-closed=np.asarray(resize(pic(31,'sample')),dtype=np.float32)
-opened=np.asarray(resize(pic(31)),dtype=np.float32)
-mouth=np.exp(-(((X-367)/48)**2+((Y-296)/30)**2)*2.0)
-mouth=np.clip((mouth-.06)/.7,0,1)[...,None]
-lines31=[
-('歡迎收看校園快訊。','Welcome to Campus News.'),
-('今天介紹圖書館的學習資源。','Today we explore our library and its learning resources.'),
-('自習區適合安靜閱讀與複習。','The study area is a quiet place to read and review your lessons.'),
-('遇到問題時，請詢問服務台。','If you need help, please ask the information desk.'),
-('感謝收看，我們下次見。','Thank you for watching. See you next time.')]
-audio,speech=narration([x[1] for x in lines31],[6]*5)
-def anchor(t):
-    at=int(t*SR); a=speech[max(0,at-700):at+700]; energy=np.sqrt(np.mean(a*a)) if len(a) else 0
-    amount=np.clip(energy*15,0,1)*(.68+.32*math.sin(2*math.pi*t*5)**2)
-    ar=closed+(opened-closed)*mouth*amount
-    im=Image.fromarray(np.uint8(np.clip(ar,0,255))); cn,en=lines31[min(4,int(t/6))]
-    # Keep English caption readable; shorter secondary caption where needed.
-    short=['Welcome to Campus News.','Explore our library resources.','A quiet space for study.','Ask the information desk for help.','Thank you for watching.'][min(4,int(t/6))]
-    return label(im,cn,en,top='校園快訊｜虛構主播',tag='AI 示範')
-write_video(31,30,anchor,audio)
-# 32: timed English dubbing and matching bilingual subtitles, campus reference image.
-lines32=[('歡迎來到我們的校園。','Welcome to our campus.'),('這裡是圖書館前方的步道。','This is the path in front of the library.'),('一起探索適合學習的空間。','Let’s explore places to learn together.')]
-a,_=narration([e for _,e in lines32],[5]*3)
-im32=pic(32,'sample')
-def dubbing(t):
-    i=min(2,int(t/5)); return label(crop_zoom(im32,N,N,1+.022*ease(t/15)),*lines32[i],tag='英文配音')
-write_video(32,15,dubbing,a)
+# 31–32: use refined phoneme-driven continuous portrait animation.
+selected_talking=sorted({31,32} if not ONLY else {31,32}&ONLY)
+if selected_talking:
+    subprocess.run([sys.executable,str(ROOT/'tools/refine_talking_videos.py'),*[str(n) for n in selected_talking]],check=True)
 # 33: three distinct scenes, actual edit of product photo and matching panels.
 im33=pic(33); ww,hh=im33.size
 panels33=[pic(33,'sample'),im33.crop((int(ww/3)+3,4,int(ww*2/3)-3,hh-4)),im33.crop((int(ww*2/3)+3,4,ww-4,hh-4))]
